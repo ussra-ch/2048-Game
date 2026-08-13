@@ -31,8 +31,77 @@
 
   <title>game</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      margin: 0;
+      background: #faf8ef;
+      color: #776e65;
+      font-family: Arial, sans-serif;
+    }
+
+    #loading {
+      align-items: center;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 100vh;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #loading strong {
+      font-size: 56px;
+      font-weight: 900;
+    }
+
+    #loading span {
+      font-size: 18px;
+    }
+
+    .fallback-board {
+      background: #bbada0;
+      border-radius: 8px;
+      box-sizing: border-box;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 430px;
+      padding: 12px;
+      width: min(430px, calc(100vw - 48px));
+    }
+
+    .fallback-cell {
+      aspect-ratio: 1;
+      background: #cdc1b4;
+      border-radius: 6px;
+    }
+  </style>
 </head>
 <body>
+  <div id="loading">
+    <strong>2048</strong>
+    <div class="fallback-board" aria-label="2048 board loading">
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+      <div class="fallback-cell"></div>
+    </div>
+    <span>Loading Flutter...</span>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
