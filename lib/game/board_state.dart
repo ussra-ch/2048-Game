@@ -29,6 +29,7 @@ class BoardState {
   }
 
   static const int defaultSize = 4;
+  static const int winningTile = 2048;
 
   final List<List<int>> tiles;
   final int score;
@@ -38,6 +39,34 @@ class BoardState {
   bool get hasEmptyCell {
     return tiles.any((row) => row.any((value) => value == 0));
   }
+
+  bool get hasWon {
+    return tiles.any((row) => row.any((value) => value >= winningTile));
+  }
+
+  bool get canMove {
+    if (hasEmptyCell) {
+      return true;
+    }
+
+    for (var row = 0; row < size; row++) {
+      for (var column = 0; column < size; column++) {
+        final value = tiles[row][column];
+        final hasMatchingRight =
+            column + 1 < size && value == tiles[row][column + 1];
+        final hasMatchingBelow =
+            row + 1 < size && value == tiles[row + 1][column];
+
+        if (hasMatchingRight || hasMatchingBelow) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  bool get isGameOver => !canMove;
 
   int tileAt(int row, int column) => tiles[row][column];
 

@@ -48,6 +48,10 @@ class _GamePageState extends State<GamePage> {
   }
 
   void _move(MoveDirection direction) {
+    if (_board.isGameOver) {
+      return;
+    }
+
     setState(() {
       _board = _board.move(direction);
     });
@@ -132,7 +136,10 @@ class _GamePageState extends State<GamePage> {
                         alignment: Alignment.topCenter,
                         child: GestureDetector(
                           onPanEnd: _handlePanEnd,
-                          child: BoardView(board: _board),
+                          child: BoardView(
+                            board: _board,
+                            onNewGame: _startNewGame,
+                          ),
                         ),
                       ),
                     ),
@@ -183,9 +190,10 @@ class _ScoreBox extends StatelessWidget {
 }
 
 class BoardView extends StatelessWidget {
-  const BoardView({super.key, required this.board});
+  const BoardView({super.key, required this.board, required this.onNewGame});
 
   final BoardState board;
+  final VoidCallback onNewGame;
 
   static const double _gap = 12;
 
@@ -198,34 +206,108 @@ class BoardView extends StatelessWidget {
 
         return SizedBox.square(
           dimension: boardSide,
-          child: Container(
-            padding: const EdgeInsets.all(_gap),
-            decoration: BoxDecoration(
-              color: const Color(0xffbbada0),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              children: [
-                for (var row = 0; row < board.size; row++) ...[
-                  if (row > 0) const SizedBox(height: _gap),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        for (var column = 0; column < board.size; column++) ...[
-                          if (column > 0) const SizedBox(width: _gap),
-                          Expanded(
-                            child: TileView(value: board.tileAt(row, column)),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          child: Stack(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(_gap),
+                decoration: BoxDecoration(
+                  color: const Color(0xffbbada0),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  children: [
+                    for (var row = 0; row < board.size; row++) ...[
+                      if (row > 0) const SizedBox(height: _gap),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            for (
+                              var column = 0;
+                              column < board.size;
+                              column++
+                            ) ...[
+                              if (column > 0) const SizedBox(width: _gap),
+                              Expanded(
+                                child: TileView(
+                                  value: board.tileAt(row, column),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (board.hasWon)
+                GameStatusOverlay(
+                  title: 'You win!',
+                  buttonLabel: 'Play Again',
+                  backgroundColor: const Color(0xd9edc22e),
+                  onPressed: onNewGame,
+                )
+              else if (board.isGameOver)
+                GameStatusOverlay(
+                  title: 'Game Over',
+                  buttonLabel: 'Try Again',
+                  backgroundColor: const Color(0xd9eee4da),
+                  onPressed: onNewGame,
+                ),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+class GameStatusOverlay extends StatelessWidget {
+  const GameStatusOverlay({
+    super.key,
+    required this.title,
+    required this.buttonLabel,
+    required this.backgroundColor,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String buttonLabel;
+  final Color backgroundColor;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                  color: const Color(0xff776e65),
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: onPressed,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xff8f7a66),
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(buttonLabel),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

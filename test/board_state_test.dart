@@ -135,4 +135,40 @@ void main() {
 
     expect(identical(movedBoard, board), isTrue);
   });
+
+  test('hasWon is true after reaching the winning tile', () {
+    final board = BoardState.fromTiles([
+      [2, 4, 8, 16],
+      [32, 64, 128, 256],
+      [512, 1024, 2048, 4],
+      [8, 16, 32, 64],
+    ]);
+
+    expect(board.hasWon, isTrue);
+    expect(BoardState.empty().hasWon, isFalse);
+  });
+
+  test('canMove is true when a full board has a possible merge', () {
+    final board = BoardState.fromTiles([
+      [2, 4, 8, 16],
+      [32, 64, 128, 256],
+      [512, 1024, 1024, 4],
+      [8, 16, 32, 64],
+    ]);
+
+    expect(board.canMove, isTrue);
+    expect(board.isGameOver, isFalse);
+  });
+
+  test('isGameOver is true when the board is full with no possible merge', () {
+    final board = BoardState.fromTiles([
+      [2, 4, 2, 4],
+      [4, 2, 4, 2],
+      [2, 4, 2, 4],
+      [4, 2, 4, 2],
+    ]);
+
+    expect(board.canMove, isFalse);
+    expect(board.isGameOver, isTrue);
+  });
 }
