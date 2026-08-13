@@ -9,6 +9,6 @@ void main() {
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.text('New Game'), findsOneWidget);
     expect(find.byType(TileView), findsNWidgets(16));
-    expect(find.byType(BoardBackgroundCell), findsNWidgets(16));
+    expect(find.byType(BoardBackgroundCell), findsNWidgets(14));
   });
 }

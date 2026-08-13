@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'game/board_state.dart';
 
@@ -31,64 +32,112 @@ class GamePage extends StatefulWidget {
 }
 
 class _GamePageState extends State<GamePage> {
-  BoardState _board = BoardState.empty();
+  final FocusNode _focusNode = FocusNode();
+  BoardState _board = BoardState.newGame();
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
 
   void _startNewGame() {
     setState(() {
-      _board = BoardState.empty();
+      _board = BoardState.newGame();
     });
+  }
+
+  void _move(MoveDirection direction) {
+    setState(() {
+      _board = _board.move(direction);
+    });
+  }
+
+  void _handlePanEnd(DragEndDetails details) {
+    final velocity = details.velocity.pixelsPerSecond;
+
+    if (velocity.dx.abs() > velocity.dy.abs()) {
+      _move(velocity.dx > 0 ? MoveDirection.right : MoveDirection.left);
+    } else {
+      _move(velocity.dy > 0 ? MoveDirection.down : MoveDirection.up);
+    }
+  }
+
+  void _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent) {
+      return;
+    }
+
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        _move(MoveDirection.left);
+      case LogicalKeyboardKey.arrowRight:
+        _move(MoveDirection.right);
+      case LogicalKeyboardKey.arrowUp:
+        _move(MoveDirection.up);
+      case LogicalKeyboardKey.arrowDown:
+        _move(MoveDirection.down);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '2048',
-                        style: Theme.of(context).textTheme.displayLarge
-                            ?.copyWith(
-                              color: const Color(0xff776e65),
-                              fontWeight: FontWeight.w900,
+    return KeyboardListener(
+      autofocus: true,
+      focusNode: _focusNode,
+      onKeyEvent: _handleKeyEvent,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '2048',
+                          style: Theme.of(context).textTheme.displayLarge
+                              ?.copyWith(
+                                color: const Color(0xff776e65),
+                                fontWeight: FontWeight.w900,
+                              ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _ScoreBox(score: _board.score),
+                            const SizedBox(height: 10),
+                            FilledButton(
+                              onPressed: _startNewGame,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xff8f7a66),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: const Text('New Game'),
                             ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _ScoreBox(score: _board.score),
-                          const SizedBox(height: 10),
-                          FilledButton(
-                            onPressed: _startNewGame,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xff8f7a66),
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Text('New Game'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Flexible(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: BoardView(board: _board),
+                          ],
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 24),
+                    Flexible(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: GestureDetector(
+                          onPanEnd: _handlePanEnd,
+                          child: BoardView(board: _board),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

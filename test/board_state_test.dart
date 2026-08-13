@@ -38,4 +38,101 @@ void main() {
     expect(filledTiles, hasLength(2));
     expect(filledTiles.every((value) => value == 2 || value == 4), isTrue);
   });
+
+  test('move left slides tiles into empty spaces', () {
+    final board = BoardState.fromTiles([
+      [2, 0, 0, 0],
+      [0, 2, 0, 0],
+      [0, 0, 4, 0],
+      [0, 0, 0, 8],
+    ]);
+
+    final movedBoard = board.move(MoveDirection.left, addTile: false);
+
+    expect(movedBoard.tiles, [
+      [2, 0, 0, 0],
+      [2, 0, 0, 0],
+      [4, 0, 0, 0],
+      [8, 0, 0, 0],
+    ]);
+    expect(movedBoard.score, 0);
+  });
+
+  test('move left merges equal tiles once per move', () {
+    final board = BoardState.fromTiles([
+      [2, 0, 2, 4],
+      [2, 2, 2, 2],
+      [4, 4, 4, 0],
+      [8, 8, 16, 16],
+    ]);
+
+    final movedBoard = board.move(MoveDirection.left, addTile: false);
+
+    expect(movedBoard.tiles, [
+      [4, 4, 0, 0],
+      [4, 4, 0, 0],
+      [8, 4, 0, 0],
+      [16, 32, 0, 0],
+    ]);
+    expect(movedBoard.score, 68);
+  });
+
+  test('move right mirrors left movement', () {
+    final board = BoardState.fromTiles([
+      [2, 0, 2, 4],
+      [2, 2, 2, 2],
+      [0, 4, 4, 4],
+      [8, 8, 16, 16],
+    ]);
+
+    final movedBoard = board.move(MoveDirection.right, addTile: false);
+
+    expect(movedBoard.tiles, [
+      [0, 0, 4, 4],
+      [0, 0, 4, 4],
+      [0, 0, 4, 8],
+      [0, 0, 16, 32],
+    ]);
+    expect(movedBoard.score, 68);
+  });
+
+  test('move up and down operate on columns', () {
+    final board = BoardState.fromTiles([
+      [2, 0, 2, 4],
+      [2, 2, 2, 4],
+      [4, 2, 0, 8],
+      [4, 0, 0, 8],
+    ]);
+
+    final movedUp = board.move(MoveDirection.up, addTile: false);
+    final movedDown = board.move(MoveDirection.down, addTile: false);
+
+    expect(movedUp.tiles, [
+      [4, 4, 4, 8],
+      [8, 0, 0, 16],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
+    expect(movedUp.score, 44);
+    expect(movedDown.tiles, [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [4, 0, 0, 8],
+      [8, 4, 4, 16],
+    ]);
+    expect(movedDown.score, 44);
+  });
+
+  test('move returns the same board when nothing changes', () {
+    final board = BoardState.fromTiles([
+      [2, 4, 8, 16],
+      [32, 64, 128, 256],
+      [512, 1024, 2048, 4096],
+      [8192, 16384, 32768, 65536],
+    ]);
+
+    final movedBoard = board.move(MoveDirection.left, addTile: false);
+
+    expect(identical(movedBoard, board), isTrue);
+  });
 }
