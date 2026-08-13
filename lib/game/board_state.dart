@@ -23,9 +23,20 @@ class BoardState {
     return BoardState._(tiles: tiles, score: score);
   }
 
-  factory BoardState.newGame({int size = defaultSize, Random? random}) {
-    final board = BoardState.empty(size: size);
-    return board.addRandomTile(random: random).addRandomTile(random: random);
+  factory BoardState.newGame({
+    int size = defaultSize,
+    Random? random,
+    int? startingTileCount,
+  }) {
+    final generator = random ?? Random();
+    final tileCount = startingTileCount ?? generator.nextInt(2) + 3;
+    var board = BoardState.empty(size: size);
+
+    for (var index = 0; index < tileCount; index++) {
+      board = board.addRandomTile(random: generator);
+    }
+
+    return board;
   }
 
   static const int defaultSize = 4;

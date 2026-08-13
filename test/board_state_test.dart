@@ -27,7 +27,7 @@ void main() {
     },
   );
 
-  test('newGame starts with two numbered tiles', () {
+  test('newGame starts with three or four numbered tiles', () {
     final board = BoardState.newGame();
 
     final filledTiles = board.tiles
@@ -35,9 +35,24 @@ void main() {
         .where((value) => value != 0)
         .toList();
 
-    expect(filledTiles, hasLength(2));
+    expect(filledTiles.length, inInclusiveRange(3, 4));
     expect(filledTiles.every((value) => value == 2 || value == 4), isTrue);
   });
+
+  test(
+    'newGame can start with an exact tile count for deterministic setup',
+    () {
+      final board = BoardState.newGame(startingTileCount: 4);
+
+      final filledTiles = board.tiles
+          .expand((row) => row)
+          .where((value) => value != 0)
+          .toList();
+
+      expect(filledTiles, hasLength(4));
+      expect(filledTiles.every((value) => value == 2 || value == 4), isTrue);
+    },
+  );
 
   test('move left slides tiles into empty spaces', () {
     final board = BoardState.fromTiles([
@@ -75,6 +90,25 @@ void main() {
       [16, 32, 0, 0],
     ]);
     expect(movedBoard.score, 68);
+  });
+
+  test('move adds a new tile after a successful move', () {
+    final board = BoardState.fromTiles([
+      [0, 2, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
+
+    final movedBoard = board.move(MoveDirection.left);
+    final filledTiles = movedBoard.tiles
+        .expand((row) => row)
+        .where((value) => value != 0)
+        .toList();
+
+    expect(movedBoard.tileAt(0, 0), 2);
+    expect(filledTiles, hasLength(2));
+    expect(filledTiles.every((value) => value == 2 || value == 4), isTrue);
   });
 
   test('move right mirrors left movement', () {

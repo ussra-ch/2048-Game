@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game/board_state.dart';
 
@@ -32,13 +33,39 @@ class GamePage extends StatefulWidget {
 }
 
 class _GamePageState extends State<GamePage> {
+  static const String _bestScoreKey = 'bestScore';
+
   final FocusNode _focusNode = FocusNode();
   BoardState _board = BoardState.newGame();
+  int _bestScore = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBestScore();
+  }
 
   @override
   void dispose() {
     _focusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadBestScore() async {
+    final preferences = await SharedPreferences.getInstance();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _bestScore = preferences.getInt(_bestScoreKey) ?? 0;
+    });
+  }
+
+  Future<void> _saveBestScore(int score) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_bestScoreKey, score);
   }
 
   void _startNewGame() {
@@ -53,7 +80,13 @@ class _GamePageState extends State<GamePage> {
     }
 
     setState(() {
-      _board = _board.move(direction);
+      final nextBoard = _board.move(direction);
+      _board = nextBoard;
+
+      if (nextBoard.score > _bestScore) {
+        _bestScore = nextBoard.score;
+        _saveBestScore(nextBoard.score);
+      }
     });
   }
 
@@ -116,7 +149,13 @@ class _GamePageState extends State<GamePage> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            _ScoreBox(score: _board.score),
+                            Row(
+                              children: [
+                                _ScoreBox(label: 'SCORE', score: _board.score),
+                                const SizedBox(width: 8),
+                                _ScoreBox(label: 'BEST', score: _bestScore),
+                              ],
+                            ),
                             const SizedBox(height: 10),
                             FilledButton(
                               onPressed: _startNewGame,
@@ -155,8 +194,9 @@ class _GamePageState extends State<GamePage> {
 }
 
 class _ScoreBox extends StatelessWidget {
-  const _ScoreBox({required this.score});
+  const _ScoreBox({required this.label, required this.score});
 
+  final String label;
   final int score;
 
   @override
@@ -170,7 +210,7 @@ class _ScoreBox extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'SCORE',
+            label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: const Color(0xffeee4da),
               fontWeight: FontWeight.w800,
@@ -333,31 +373,38 @@ class TileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (value == 0) {
-      return const BoardBackgroundCell();
-    }
-
-    return Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: _tileColor(value),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text(
-            '$value',
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              color: value <= 4
-                  ? const Color(0xff776e65)
-                  : const Color(0xfff9f6f2),
-              fontWeight: FontWeight.w900,
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 140),
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) {
+        return ScaleTransition(scale: animation, child: child);
+      },
+      child: value == 0
+          ? const BoardBackgroundCell(key: ValueKey('empty'))
+          : Container(
+              key: ValueKey(value),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _tileColor(value),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    '$value',
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      color: value <= 4
+                          ? const Color(0xff776e65)
+                          : const Color(0xfff9f6f2),
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
